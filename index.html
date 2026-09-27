@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>우리의 장소 아카이브 - v2.2</title>
+<title>우리의 장소 아카이브 - v2.3</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;background:#f6f7f9;color:#20242b}
 button,input,select{font:inherit} button{cursor:pointer;border:0}
@@ -373,7 +373,7 @@ select{padding:12px 14px;border:1px solid #ddd;border-radius:11px;background:#ff
   .app{margin:0;border-radius:0}
   .list{grid-template-columns:1fr}
   .map{height:500px}
-  /* v2.2: 모바일 장소 추가 버튼은 + 아이콘만 표시 */
+  /* v2.3: 모바일 장소 추가 버튼은 + 아이콘만 표시 */
   .add{
     width:44px;
     min-width:44px;
@@ -400,7 +400,7 @@ select{padding:12px 14px;border:1px solid #ddd;border-radius:11px;background:#ff
   line-height:1.5;
   margin-top:2px;
 }
-/* v2.2 visual tuning */
+/* v2.3 visual tuning */
 .detail .hero{
   width:112px !important;
   height:112px !important;
@@ -633,7 +633,7 @@ select{padding:12px 14px;border:1px solid #ddd;border-radius:11px;background:#ff
 .c-shared-memo-save{border:0;border-radius:9px;padding:8px 14px;background:#20242b;color:#fff;font-weight:700;cursor:pointer}
 .c-shared-memo-save:disabled{opacity:.55;cursor:default}
 
-/* v2.2 final update */
+/* v2.3 final update */
 
 /* 최종 카테고리 스타일 보정 */
 .place-thumb.cat-food{
@@ -681,6 +681,14 @@ async function startSupabaseAuth() {
   }
 }
 
+function updateCurrentSpaceButton(space){
+  const btn=document.getElementById('spaceCurrentMsg');
+  const nameEl=document.getElementById('currentSpaceName');
+  const name=space?.name||'이름 없는 Space';
+  if(nameEl){nameEl.textContent=name;}
+  else if(btn){btn.textContent='현재 Space: '+name;}
+}
+
 function updateAuthUI() {
   const screen = document.getElementById('authScreen');
   if (!screen) return;
@@ -688,7 +696,7 @@ function updateAuthUI() {
     screen.style.display = 'none';
     document.body.classList.remove('auth-locked');
     const current = document.getElementById('spaceCurrentMsg');
-    if (current && window.currentSpace) current.textContent = '현재 Space: ' + (window.currentSpace.name || '이름 없는 Space');
+    if (current && window.currentSpace) updateCurrentSpaceButton(window.currentSpace);
   } else {
     screen.style.display = 'flex';
     document.body.classList.add('auth-locked');
@@ -1095,7 +1103,7 @@ if(editBox) editBox.style.display='block';
 
   const msg=document.getElementById('spaceCurrentMsg');
   if(msg){
-    msg.textContent='현재 Space: '+(space.name||'이름 없는 Space');
+    updateCurrentSpaceButton(space);
   }
 
   // 현재 Space의 장소와 공동 메모를 불러온 뒤 화면 갱신
@@ -1197,8 +1205,7 @@ async function saveCurrentSpaceEdit(){
 
   if(currentMsg){
 
-    currentMsg.textContent=
-      '현재 Space: '+name;
+    updateCurrentSpaceButton({name});
 
   }
 
@@ -1710,6 +1717,29 @@ body.auth-locked > *:not(#authScreen):not(#signupScreen){display:none!important}
   text-overflow:ellipsis;
   white-space:nowrap;
 }
+
+.place-name-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+}
+.place-name-text{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.place-rating-card{
+  flex:0 0 auto;
+  margin-left:auto;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  line-height:1;
+}
+.place-rating-card .rating-stars{font-size:16px!important;}
 
 .place-card .place-category{
   font-size:12px;
@@ -3546,7 +3576,7 @@ body{overflow-x:hidden;overflow-y:auto;}
 @media(max-width:430px){#categoryChips .category-chip-icon{display:none!important;}}
 @media(max-width:390px){.place-card .thumb{width:72px!important;min-width:72px!important;height:72px!important;}.place-card .info{padding-left:2px;}}
 
-/* v2.1 final category colors */
+/* v2.3 final category colors */
 .place-thumb.cat-food{background:#FCE7F3 !important;}
 .detail-cat-food,.hero.detail-cat-food{background:#FCE7F3 !important;}
 
@@ -3567,12 +3597,151 @@ body{overflow-x:hidden;overflow-y:auto;}
   background:#E5F7EC !important;
 }
 
+
+/* v2.3: Space/평가/지도 필터 보정 */
+header .space-current{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.current-space-label,
+.current-space-name{display:inline;}
+.current-space-name{font-weight:800;}
+
+.rating-stars{
+  display:inline-flex;
+  align-items:center;
+  gap:1px;
+  line-height:1;
+  vertical-align:middle;
+  white-space:nowrap;
+}
+.rating-star{
+  position:relative;
+  display:inline-block;
+  width:1em;
+  height:1.05em;
+  font-size:inherit;
+  line-height:1;
+  color:transparent;
+  -webkit-text-stroke:1.25px #d7dbe4;
+  text-shadow:none;
+}
+.rating-star-fill{
+  position:absolute;
+  inset:0 auto 0 0;
+  width:var(--fill,0%);
+  overflow:hidden;
+  color:#F5C542;
+  -webkit-text-stroke:1.25px #DDB22D;
+  white-space:nowrap;
+}
+.rating-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:12px;
+}
+.rating-average{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:#687284;
+  font-size:13px;
+  font-weight:700;
+}
+.rating-my-btn{
+  border:1px solid #dfe3ec;
+  border-radius:10px;
+  background:#fff;
+  color:#5967d9;
+  padding:8px 10px;
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+}
+.rating-my-btn:hover{background:#f7f8ff;border-color:#cfd5ef;}
+.rating-member-list{display:flex;flex-direction:column;gap:8px;}
+.rating-member-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 10px;
+  border-radius:10px;
+  background:#fafbfe;
+}
+.rating-member-name{font-size:12px;font-weight:800;color:#4b5563;}
+.rating-picker{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.rating-pick-btn{
+  border:1px solid #e0e4ec;
+  background:#fff;
+  border-radius:10px;
+  min-width:68px;
+  min-height:48px;
+  padding:7px 8px;
+  cursor:pointer;
+  font-size:22px;
+  line-height:1;
+}
+.rating-pick-btn:hover{background:#fffdf3;border-color:#e2cf79;}
+.rating-pick-btn.active{border-color:#e0bd42;background:#fff9df;box-shadow:0 0 0 2px rgba(245,197,66,.14);}
+.rating-help{margin-top:7px;font-size:11px;color:#98a0ad;line-height:1.5;}
+.rating-modal-place{font-size:13px;color:#687284;margin:-7px 0 14px;}
+.rating-delete-btn{margin-top:10px;border:0;background:none;color:#9a6f3a;font-size:11px;font-weight:700;cursor:pointer;padding:5px 0;}
+#visitRatingField .rating-picker{gap:5px;}
+#visitRatingField .rating-pick-btn{min-width:52px;min-height:42px;font-size:19px;padding:6px;}
+
+@media(max-width:760px){
+  header .space-current{
+    max-width:118px;
+    height:48px;
+    min-width:118px;
+    padding:4px 10px;
+    white-space:normal;
+    line-height:1.2;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    text-align:left;
+    overflow:hidden;
+    text-overflow:clip;
+  }
+  .current-space-label,.current-space-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  header .add{
+    width:44px;
+    min-width:44px;
+    height:44px;
+    padding:0;
+    border-radius:13px;
+    font-size:0;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+  header .add::before{
+    content:'+';
+    font-size:24px;
+    line-height:1;
+    font-weight:500;
+  }
+  .rating-summary{align-items:flex-start;}
+  .rating-member-row{padding:9px 10px;}
+}
+
 </style>
 </head>
 <body class='auth-locked'>
 <div class="auth-screen" id="authScreen">
   <div class="auth-card">
-    <div class="auth-logo">Our Place <span class="app-version">v2.2</span></div>
+    <div class="auth-logo">Our Place <span class="app-version">v2.3</span></div>
     <div class="auth-sub">함께 발견하고, 함께 경험한 장소를 기록해요.</div>
     <div id="supabaseStatus" style="font-size:12px;color:#777;margin-bottom:14px">Supabase 연결 중...</div>
     <label for="authEmail">이메일</label>
@@ -3654,7 +3823,8 @@ body{overflow-x:hidden;overflow-y:auto;}
       type="button"
       onclick="openSpaceEdit()"
     >
-      현재 Space
+      <span class="current-space-label">현재 Space:</span>
+      <span class="current-space-name" id="currentSpaceName">선택되지 않음</span>
     </button>
 
     <button
@@ -3961,6 +4131,86 @@ function updateRegionOptions(){
     select.value=current;
   }
 }
+function ratingStarsHtml(rating,size=18){
+  const value=Math.max(0,Math.min(3,Number(rating)||0));
+  let html=`<span class="rating-stars" style="font-size:${Number(size)||18}px" aria-label="${value?value.toFixed(1)+'점':'평가 없음'}">`;
+  for(let i=1;i<=3;i++){
+    const fill=Math.max(0,Math.min(1,value-(i-1)))*100;
+    html+=`<span class="rating-star">★<span class="rating-star-fill" style="--fill:${fill}%">★</span></span>`;
+  }
+  return html+'</span>';
+}
+function ratingChoicesHtml(selected){
+  const value=Number(selected)||0;
+  return [0.5,1,1.5,2,2.5,3].map(v=>`<button type="button" class="rating-pick-btn ${Math.abs(value-v)<0.001?'active':''}" data-rating-value="${v}" onclick="selectRatingValue(${v})">${ratingStarsHtml(v,20)}</button>`).join('');
+}
+let currentRatingPlaceId=null;
+let currentRatingValue=0;
+let currentVisitRating=0;
+function selectRatingValue(value){
+  const v=Number(value)||0;
+  const host=document.getElementById('ratingPicker');
+  if(host){host.querySelectorAll('.rating-pick-btn').forEach(btn=>btn.classList.toggle('active',Math.abs(Number(btn.dataset.ratingValue)-v)<0.001));}
+  currentRatingValue=v;
+}
+function selectVisitRating(value){
+  const v=Number(value)||0;
+  const host=document.getElementById('visitRatingPicker');
+  if(host){host.querySelectorAll('.rating-pick-btn').forEach(btn=>btn.classList.toggle('active',Math.abs(Number(btn.dataset.ratingValue)-v)<0.001));}
+  currentVisitRating=v;
+}
+async function getMyPlaceRating(placeId){
+  if(!placeId) return 0;
+  const {data:userData}=await supabaseClient.auth.getUser();
+  const uid=userData?.user?.id;
+  if(!uid) return 0;
+  const {data,error}=await supabaseClient.from('place_ratings').select('rating').eq('place_id',placeId).eq('user_id',uid).maybeSingle();
+  if(error){console.warn('My place rating lookup skipped:',error.message);return 0;}
+  return Number(data?.rating)||0;
+}
+async function openRatingModal(placeId){
+  if(!placeId) return;
+  const p=places.find(x=>String(x.id)===String(placeId));
+  if(!p) return;
+  currentRatingPlaceId=p.id;
+  currentRatingValue=await getMyPlaceRating(p.id);
+  const placeEl=document.getElementById('ratingModalPlace');
+  const picker=document.getElementById('ratingPicker');
+  if(placeEl) placeEl.textContent=p.name||'장소';
+  if(picker){picker.innerHTML=ratingChoicesHtml(currentRatingValue);picker.querySelectorAll('.rating-pick-btn').forEach(btn=>btn.onclick=()=>selectRatingValue(btn.dataset.ratingValue));}
+  const modal=document.getElementById('ratingModal');
+  if(modal) modal.style.display='flex';
+}
+function closeRatingModal(){
+  const modal=document.getElementById('ratingModal');
+  if(modal) modal.style.display='none';
+  currentRatingPlaceId=null;
+  currentRatingValue=0;
+}
+async function savePlaceRating(){
+  if(!currentRatingPlaceId || !currentRatingValue) return;
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!userData?.user){alert('로그인 정보를 확인할 수 없습니다.');return;}
+  const {error}=await supabaseClient.from('place_ratings').upsert({place_id:currentRatingPlaceId,user_id:userData.user.id,rating:currentRatingValue,updated_at:new Date().toISOString()},{onConflict:'place_id,user_id'});
+  if(error){alert('평가 저장 실패: '+error.message);return;}
+  const placeId=currentRatingPlaceId;
+  closeRatingModal();
+  await loadPlacesForCurrentSpace();
+  await openDetail(placeId);
+}
+async function deletePlaceRating(){
+  if(!currentRatingPlaceId) return;
+  if(!confirm('내 평가를 삭제할까요?')) return;
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!userData?.user){alert('로그인 정보를 확인할 수 없습니다.');return;}
+  const {error}=await supabaseClient.from('place_ratings').delete().eq('place_id',currentRatingPlaceId).eq('user_id',userData.user.id);
+  if(error){alert('평가 삭제 실패: '+error.message);return;}
+  const placeId=currentRatingPlaceId;
+  closeRatingModal();
+  await loadPlacesForCurrentSpace();
+  await openDetail(placeId);
+}
+
 function render(){
 
   updateRegionOptions();
@@ -3980,7 +4230,7 @@ function render(){
         <div class="place-icon-box">${getPlaceCategoryIcon(p.cat)}</div>
       </div>
       <div class="info">
-        <div class="name">${escapeHtml(p.name)}</div>
+        <div class="name place-name-row"><span class="place-name-text">${escapeHtml(p.name)}</span><button type="button" class="place-rating-card" aria-label="${p.ratingAvg?'평균 '+Number(p.ratingAvg).toFixed(1)+'점':'평가 없음'}" onclick="event.stopPropagation();openRatingModal('${p.id}')">${ratingStarsHtml(p.ratingAvg||0,16)}</button></div>
         <div class="meta place-category">${escapeHtml(p.region||'지역 미지정')} · ${escapeHtml(p.cat||'기타')}</div>
         <div class="place-visit">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 21c.5-4 2.8-6 7-6s6.5 2 7 6"></path></svg>
@@ -4016,8 +4266,9 @@ function toggleGoPlaces(btn){
   if(chip) chip.classList.toggle('active',goPlacesOnly);
   currentPage=1;
   render();
+  applyMapFilter();
 }
-function setCatSafe(catValue){cat=catValue;currentPage=1;render();}
+function setCatSafe(catValue){cat=catValue;currentPage=1;render();applyMapFilter();}
 
 function getPlaceCategoryIcon(cat){
   const icons={
@@ -4031,102 +4282,12 @@ function getPlaceCategoryIcon(cat){
       <path d="M18 9V28M13 9V28M23 9V28M13 28C13 34 18 36 18 36V54M23 9V54" fill="none" stroke="#D946EF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M40 9V54M40 9C49 10 53 16 53 24C53 31 49 35 40 35" fill="none" stroke="#D946EF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>`,
-    '놀거리':`<svg
-        class="place-category-svg"
-        viewBox="0 0 64 64"
-        aria-hidden="true"
-      >
-
-        
-
-        <defs>
-          <linearGradient
-            id="placeFunGradient"
-            x1="8"
-            y1="8"
-            x2="56"
-            y2="56"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#39D98A"/>
-            <stop offset="55%" stop-color="#18B85A"/>
-            <stop offset="100%" stop-color="#0B8F43"/>
-          </linearGradient>
-        </defs>
-
-        <!-- 큰 풍선 -->
-        <path
-          d="
-            M27 9
-            C19 9 13 16 13 25
-            C13 35 19 41 27 44
-            C35 41 41 35 41 25
-            C41 16 35 9 27 9
-            Z
-          "
-          fill="none"
-          stroke="url(#placeFunGradient)"
-          stroke-width="3"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-
-        <!-- 작은 풍선 -->
-        <path
-          d="
-            M45 17
-            C39 17 35 22 35 29
-            C35 36 39 41 45 44
-            C51 41 55 36 55 29
-            C55 22 51 17 45 17
-            Z
-          "
-          fill="none"
-          stroke="url(#placeFunGradient)"
-          stroke-width="3"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-
-        <!-- 큰 풍선 매듭 -->
-        <path
-          d="M24 44 L27 48 L30 44"
-          fill="none"
-          stroke="url(#placeFunGradient)"
-          stroke-width="2.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-
-        <!-- 작은 풍선 매듭 -->
-        <path
-          d="M43 44 L45 47 L47 44"
-          fill="none"
-          stroke="url(#placeFunGradient)"
-          stroke-width="2.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-
-        <!-- 큰 풍선 끈 -->
-        <path
-          d="M27 48 C27 52 29 56 31 60"
-          fill="none"
-          stroke="url(#placeFunGradient)"
-          stroke-width="2.8"
-          stroke-linecap="round"
-        />
-
-        <!-- 작은 풍선 끈 -->
-        <path
-          d="M45 47 C44 52 42 56 40 60"
-          fill="none"
-          stroke="url(#placeFunGradient)"
-          stroke-width="2.8"
-          stroke-linecap="round"
-        />
-
-      </svg>`
+    '놀거리':`<svg class="place-category-svg" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M27 9 C19 9 13 16 13 25 C13 35 19 41 27 44 C35 41 41 35 41 25 C41 16 35 9 27 9 Z" fill="none" stroke="#16A34A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M45 17 C39 17 35 22 35 29 C35 36 39 41 45 44 C51 41 55 36 55 29 C55 22 51 17 45 17 Z" fill="none" stroke="#16A34A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M24 44 L27 48 L30 44 M43 44 L45 47 L47 44" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M27 48 C27 52 29 56 31 60 M45 47 C44 52 42 56 40 60" fill="none" stroke="#16A34A" stroke-width="2.8" stroke-linecap="round"/>
+    </svg>`
   };
   return icons[cat]||`<svg class="place-category-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="18" fill="none" stroke="#6b7280" stroke-width="3"/><circle cx="32" cy="32" r="3" fill="#6b7280"/></svg>`;
 }
@@ -4163,13 +4324,20 @@ function getCategoryChipIcon(cat){
   return svg.outerHTML;
 }
 function setCat(el,c){
-  cat=c;
-  // 카테고리 필터만 서로 배타적으로 활성화하고,
-  // '가볼 곳' 필터는 별도의 조건이므로 활성 상태를 유지한다.
+  // 같은 카테고리를 다시 누르면 해당 카테고리 필터를 해제합니다.
+  cat = (cat === c) ? '' : c;
+
   document.querySelectorAll('#categoryChips .chip[data-cat]').forEach(x=>x.classList.remove('active'));
-  el.classList.add('active');
+
+  const activeChip = cat
+    ? document.querySelector(`#categoryChips .chip[data-cat="${cat}"]`)
+    : document.querySelector('#categoryChips .chip[data-cat=""]');
+
+  if(activeChip) activeChip.classList.add('active');
+
   const goChip=document.getElementById('goPlacesChip');
   if(goChip) goChip.classList.toggle('active',goPlacesOnly);
+
   currentPage=1;
   render();
   applyMapFilter();
@@ -4178,7 +4346,9 @@ function applyMapFilter(){
 
   Object.values(naverMarkers).forEach(marker=>{
 
-    const visible=!cat || marker.__category===cat;
+    const categoryMatch=!cat || marker.__category===cat;
+    const goPlacesMatch=!goPlacesOnly || !(Number(marker.__visitCount)||0);
+    const visible=categoryMatch && goPlacesMatch;
 
     marker.setMap(visible ? naverMap : null);
 
@@ -4491,10 +4661,21 @@ async function openDetail(id){
     return `<div class="visit-event" data-visit-event-id="${v.id}"><div class="visit-event-head"><div class="visit-event-date">${escapeHtml(v.visit_date||'날짜 없음')}</div><div class="visit-event-owner">방문 등록 · ${escapeHtml(userNameMap[v.created_by]||'이름 미지정')}${String(v.created_by||'')===String(currentAuthUser?.id||'')?` <button type="button" class="visit-event-delete" onclick="deleteVisitEvent('${v.id}')">방문 삭제</button>`:''}</div></div><div class="visit-comment-list">${ch}</div><button class="visit-event-add" type="button" onclick="addVisitComment('${v.id}')">＋ 내 기록 추가</button></div>`;
   }).join('') : '<div class="visit-review">아직 방문 기록이 없습니다.</div>';
   const visitCount=visitEvents.length;
+
+  const {data:ratingData,error:ratingError}=await supabaseClient.from('place_ratings').select('id,place_id,user_id,rating,created_at,updated_at').eq('place_id',p.id).order('updated_at',{ascending:false});
+  if(ratingError){console.warn('Place rating lookup skipped:',ratingError.message);}
+  const placeRatings=ratingData||[];
+  const ratingUserIds=[...new Set(placeRatings.map(r=>r.user_id).filter(Boolean))];
+  if(ratingUserIds.length){const {data:ratingUsers,error:ratingUsersError}=await supabaseClient.from('users').select('id,name').in('id',ratingUserIds);if(!ratingUsersError)(ratingUsers||[]).forEach(u=>{userNameMap[u.id]=u.name||'이름 미지정';});}
+  const ratingAverage=placeRatings.length ? placeRatings.reduce((sum,r)=>sum+Number(r.rating||0),0)/placeRatings.length : 0;
+  const myRating=placeRatings.find(r=>String(r.user_id)===String(currentAuthUser?.id||''))?.rating||0;
+  const ratingMembersHtml=placeRatings.length ? placeRatings.map(r=>`<div class="rating-member-row"><span class="rating-member-name">${escapeHtml(userNameMap[r.user_id]||'이름 미지정')}</span>${ratingStarsHtml(r.rating,18)}</div>`).join('') : '<div class="visit-review">아직 평가한 멤버가 없습니다.</div>';
+
   detail.innerHTML=`
     <div class="detail-modal-card">
     <button class="back" id="detailBack">← ${detailReturnView==='map'?'지도':'리스트'}로 돌아가기</button>
     <div class="detail-head"><div><div class="hero ${p.cat==='카페'?'detail-cat-cafe':p.cat==='식당'?'detail-cat-food':p.cat==='놀거리'?'detail-cat-fun':''}" style="background:${p.cat==='식당'?'#FCE7F3':p.cat==='카페'?'#FFE8CF':p.cat==='놀거리'?'#E5F7EC':'#F1F2F4'};">${getPlaceCategoryIcon(p.cat)}</div></div><div class="detail-title"><h1>${escapeHtml(p.name)}</h1><div class="meta">${escapeHtml(p.region||'지역 미지정')} · ${escapeHtml(p.cat||'기타')} · ${escapeHtml(p.creatorName||'이름 미지정')}</div></div><div class="detail-actions"><button class="edit-btn" id="editPlaceBtn">${ICONS.edit} 편집</button><button class="delete-btn" id="deletePlaceBtn">${ICONS.delete} 삭제</button></div></div>
+    <div class="detail-section"><div class="section-title">⭐ 우리 Space 평가</div><div class="rating-summary"><div class="rating-average">${ratingStarsHtml(ratingAverage,22)} <span>${ratingAverage ? '멤버 평균' : '아직 평가 없음'}</span></div><button type="button" class="rating-my-btn" onclick="openRatingModal('${p.id}')">${myRating ? '내 평가 수정' : '내 평가하기'}</button></div><div class="rating-member-list">${ratingMembersHtml}</div></div>
     ${getNaverPlaceUrl(p)?`<a class="naver" href="${escapeHtml(getNaverPlaceUrl(p))}" target="_blank" rel="noopener noreferrer">${ICONS.map} 네이버 지도에서 보기</a>`:`<button class="naver naver-missing" type="button" onclick="openEditPlace('${p.id}')">${ICONS.map} 네이버 지도 URL 추가</button>`}
     <div class="detail-section"><div class="section-title">${ICONS.location} 장소 정보</div><div class="detail-body">${p.address?escapeHtml(p.address)+'<br>':'주소 미등록<br>'}지역 · ${escapeHtml(p.region||'지역 미지정')}</div></div>
     <div class="detail-section"><div class="section-title">${ICONS.note} 우리 메모</div><div class="detail-body memo-display">${escapeHtml(p.note||'아직 메모가 없습니다.')}</div></div>
@@ -4576,16 +4757,16 @@ let currentVisitEventId=null;
 let currentVisitMode='new';
 async function addVisitRecord(placeId){
   const p=places.find(x=>String(x.id)===String(placeId));if(!p)return;
-  currentVisitPlaceId=p.id;currentVisitEditId=null;currentVisitEventId=null;currentVisitMode='new';await populateVisitEventSelect(p.id);
-  const modal=document.getElementById('visitModal'),title=document.querySelector('#visitModal h2'),saveBtn=document.getElementById('visitSaveBtn'),dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect');
-  if(!modal||!dateInput||!reviewInput)return;if(title)title.textContent='방문 기록 추가';if(saveBtn)saveBtn.textContent='저장';dateInput.value=new Date().toISOString().slice(0,10);reviewInput.value='';if(select){select.value='__new__';select.style.display='block';}modal.style.display='flex';setTimeout(()=>dateInput.focus(),50);
+  currentVisitPlaceId=p.id;currentVisitEditId=null;currentVisitEventId=null;currentVisitMode='new';currentVisitRating=await getMyPlaceRating(p.id);await populateVisitEventSelect(p.id);
+  const modal=document.getElementById('visitModal'),title=document.querySelector('#visitModal h2'),saveBtn=document.getElementById('visitSaveBtn'),dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect'),ratingField=document.getElementById('visitRatingField'),ratingPicker=document.getElementById('visitRatingPicker');
+  if(!modal||!dateInput||!reviewInput)return;if(title)title.textContent='방문 기록 추가';if(saveBtn)saveBtn.textContent='저장';dateInput.value=new Date().toISOString().slice(0,10);reviewInput.value='';if(select){select.value='__new__';select.style.display='block';}if(ratingField)ratingField.style.display='block';if(ratingPicker){ratingPicker.innerHTML=ratingChoicesHtml(currentVisitRating);ratingPicker.querySelectorAll('.rating-pick-btn').forEach(btn=>btn.onclick=()=>selectVisitRating(btn.dataset.ratingValue));}modal.style.display='flex';setTimeout(()=>dateInput.focus(),50);
 }
 async function populateVisitEventSelect(placeId){const select=document.getElementById('visitEventSelect');if(!select)return;const {data,error}=await supabaseClient.from('visit_events').select('id,visit_date').eq('place_id',placeId).order('visit_date',{ascending:false}).order('created_at',{ascending:false});if(error){console.error(error);select.innerHTML='<option value="__new__">새로운 방문으로 기록</option>';return;}select.innerHTML='<option value="__new__">새로운 방문으로 기록</option>'+(data||[]).map(v=>`<option value="${v.id}">${escapeHtml(v.visit_date)} 방문에 기록 추가</option>`).join('');}
-function closeVisitModal(){const modal=document.getElementById('visitModal');if(modal)modal.style.display='none';currentVisitPlaceId=null;currentVisitEditId=null;currentVisitEventId=null;currentVisitMode='new';}
+function closeVisitModal(){const modal=document.getElementById('visitModal');if(modal)modal.style.display='none';currentVisitPlaceId=null;currentVisitEditId=null;currentVisitEventId=null;currentVisitMode='new';currentVisitRating=0;}
 async function getVisitEvent(eventId){const {data,error}=await supabaseClient.from('visit_events').select('id,place_id,visit_date,created_by').eq('id',eventId).single();if(error){alert('방문 이벤트 조회 실패: '+error.message);return null;}return data;}
-async function addVisitComment(eventId){const event=await getVisitEvent(eventId);if(!event)return;currentVisitPlaceId=event.place_id;currentVisitEventId=event.id;currentVisitEditId=null;currentVisitMode='comment';const modal=document.getElementById('visitModal'),title=document.querySelector('#visitModal h2'),saveBtn=document.getElementById('visitSaveBtn'),dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect');if(title)title.textContent='방문 기록 추가';if(saveBtn)saveBtn.textContent='저장';if(dateInput)dateInput.value=event.visit_date||'';if(select){select.style.display='none';select.value=event.id;}if(reviewInput)reviewInput.value='';if(modal)modal.style.display='flex';setTimeout(()=>reviewInput?.focus(),50);}
-async function saveVisitRecord(){if(!currentVisitPlaceId)return;const dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect');const visitDate=dateInput?.value,review=reviewInput?.value.trim()||null;if(!visitDate){alert('방문 날짜를 입력해주세요.');return;}const {data:userData,error:userError}=await supabaseClient.auth.getUser();if(userError||!userData?.user){alert('로그인 정보를 확인할 수 없습니다.');return;}const uid=userData.user.id;if(currentVisitEditId){const {data,error}=await supabaseClient.from('visit_comments').update({comment:review}).eq('id',currentVisitEditId).eq('created_by',uid).select('visit_event_id').single();if(error){alert('방문 기록 수정 실패: '+error.message);return;}const event=await getVisitEvent(data.visit_event_id);closeVisitModal();if(event)await openDetail(event.place_id);return;}let eventId=currentVisitEventId;if(currentVisitMode==='new')eventId=select?.value&&select.value!=='__new__'?select.value:null;if(!eventId){const {data:event,error}=await supabaseClient.from('visit_events').insert({place_id:currentVisitPlaceId,visit_date:visitDate,created_by:uid}).select('id').single();if(error){alert('방문 이벤트 저장 실패: '+error.message);return;}eventId=event.id;}const {error:commentError}=await supabaseClient.from('visit_comments').insert({visit_event_id:eventId,created_by:uid,comment:review});if(commentError){alert('방문 기록 저장 실패: '+commentError.message);return;}const placeId=currentVisitPlaceId;closeVisitModal();await loadPlacesForCurrentSpace();if(typeof loadNotifications==='function') loadNotifications();await openDetail(placeId);}
-async function editVisitComment(commentId){const {data,error}=await supabaseClient.from('visit_comments').select('id,visit_event_id,created_by,comment').eq('id',commentId).single();if(error){alert('방문 기록 조회 실패: '+error.message);return;}const {data:userData}=await supabaseClient.auth.getUser();if(String(data.created_by)!==String(userData?.user?.id)){alert('본인이 작성한 기록만 편집할 수 있습니다.');return;}const event=await getVisitEvent(data.visit_event_id);if(!event)return;currentVisitPlaceId=event.place_id;currentVisitEventId=event.id;currentVisitEditId=data.id;currentVisitMode='edit';const modal=document.getElementById('visitModal'),title=document.querySelector('#visitModal h2'),saveBtn=document.getElementById('visitSaveBtn'),dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect');if(title)title.textContent='방문 기록 편집';if(saveBtn)saveBtn.textContent='수정 저장';if(dateInput)dateInput.value=event.visit_date||'';if(reviewInput)reviewInput.value=data.comment||'';if(select)select.style.display='none';if(modal)modal.style.display='flex';setTimeout(()=>reviewInput?.focus(),50);}
+async function addVisitComment(eventId){const event=await getVisitEvent(eventId);if(!event)return;currentVisitPlaceId=event.place_id;currentVisitEventId=event.id;currentVisitEditId=null;currentVisitMode='comment';currentVisitRating=0;const modal=document.getElementById('visitModal'),title=document.querySelector('#visitModal h2'),saveBtn=document.getElementById('visitSaveBtn'),dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect'),ratingField=document.getElementById('visitRatingField');if(title)title.textContent='방문 기록 추가';if(saveBtn)saveBtn.textContent='저장';if(dateInput)dateInput.value=event.visit_date||'';if(select){select.style.display='none';select.value=event.id;}if(reviewInput)reviewInput.value='';if(ratingField)ratingField.style.display='none';if(modal)modal.style.display='flex';setTimeout(()=>reviewInput?.focus(),50);}
+async function saveVisitRecord(){if(!currentVisitPlaceId)return;const dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect');const visitDate=dateInput?.value,review=reviewInput?.value.trim()||null;if(!visitDate){alert('방문 날짜를 입력해주세요.');return;}const {data:userData,error:userError}=await supabaseClient.auth.getUser();if(userError||!userData?.user){alert('로그인 정보를 확인할 수 없습니다.');return;}const uid=userData.user.id;if(currentVisitEditId){const {data,error}=await supabaseClient.from('visit_comments').update({comment:review}).eq('id',currentVisitEditId).eq('created_by',uid).select('visit_event_id').single();if(error){alert('방문 기록 수정 실패: '+error.message);return;}const event=await getVisitEvent(data.visit_event_id);closeVisitModal();if(event)await openDetail(event.place_id);return;}let eventId=currentVisitEventId;if(currentVisitMode==='new')eventId=select?.value&&select.value!=='__new__'?select.value:null;if(!eventId){const {data:event,error}=await supabaseClient.from('visit_events').insert({place_id:currentVisitPlaceId,visit_date:visitDate,created_by:uid}).select('id').single();if(error){alert('방문 이벤트 저장 실패: '+error.message);return;}eventId=event.id;}const {error:commentError}=await supabaseClient.from('visit_comments').insert({visit_event_id:eventId,created_by:uid,comment:review});if(commentError){alert('방문 기록 저장 실패: '+commentError.message);return;}if(currentVisitRating){const {error:ratingError}=await supabaseClient.from('place_ratings').upsert({place_id:currentVisitPlaceId,user_id:uid,rating:currentVisitRating,updated_at:new Date().toISOString()},{onConflict:'place_id,user_id'});if(ratingError){alert('방문 기록은 저장되었지만 평가 저장에 실패했습니다: '+ratingError.message);}}const placeId=currentVisitPlaceId;closeVisitModal();await loadPlacesForCurrentSpace();if(typeof loadNotifications==='function') loadNotifications();await openDetail(placeId);}
+async function editVisitComment(commentId){const {data,error}=await supabaseClient.from('visit_comments').select('id,visit_event_id,created_by,comment').eq('id',commentId).single();if(error){alert('방문 기록 조회 실패: '+error.message);return;}const {data:userData}=await supabaseClient.auth.getUser();if(String(data.created_by)!==String(userData?.user?.id)){alert('본인이 작성한 기록만 편집할 수 있습니다.');return;}const event=await getVisitEvent(data.visit_event_id);if(!event)return;currentVisitPlaceId=event.place_id;currentVisitEventId=event.id;currentVisitEditId=data.id;currentVisitMode='edit';currentVisitRating=0;const modal=document.getElementById('visitModal'),title=document.querySelector('#visitModal h2'),saveBtn=document.getElementById('visitSaveBtn'),dateInput=document.getElementById('visitDateInput'),reviewInput=document.getElementById('visitReviewInput'),select=document.getElementById('visitEventSelect'),ratingField=document.getElementById('visitRatingField');if(title)title.textContent='방문 기록 편집';if(saveBtn)saveBtn.textContent='수정 저장';if(dateInput)dateInput.value=event.visit_date||'';if(reviewInput)reviewInput.value=data.comment||'';if(select)select.style.display='none';if(ratingField)ratingField.style.display='none';if(modal)modal.style.display='flex';setTimeout(()=>reviewInput?.focus(),50);}
 async function deleteVisitComment(commentId){if(!confirm('이 방문 기록을 삭제할까요?'))return;const {data,error}=await supabaseClient.from('visit_comments').delete().eq('id',commentId).select('visit_event_id').single();if(error){alert('방문 기록 삭제 실패: '+error.message);return;}const event=await getVisitEvent(data.visit_event_id);if(typeof loadNotifications==='function') loadNotifications();if(event)await openDetail(event.place_id);}
 async function deleteVisitEvent(eventId){
   if(!eventId) return;
@@ -5269,7 +5450,7 @@ async function loadNotifications(){
       const {data,error}=await supabaseClient.from('visit_comments').select('id,visit_event_id,created_by,created_at').in('visit_event_id',eventIds).gte('created_at',since).order('created_at',{ascending:false});
       if(error) throw error;
       /*
-         v2.2: 방문 기록을 새로 만들면서 자동으로 작성되는 첫 댓글은
+         v2.3: 방문 기록을 새로 만들면서 자동으로 작성되는 첫 댓글은
          방문 기록 알림과 중복되므로 댓글 알림에서 제외한다.
          같은 방문에 나중에 추가된 댓글은 정상적으로 알림에 표시한다.
       */
@@ -5376,6 +5557,20 @@ async function loadPlacesForCurrentSpace(){
   }
   const visitCountMap={};visitEvents.forEach(v=>{visitCountMap[v.place_id]=(visitCountMap[v.place_id]||0)+1;});
 
+  let placeRatings=[];
+  if(placeIds.length){
+    const {data:ratingData,error:ratingError}=await supabaseClient.from('place_ratings').select('place_id,user_id,rating').in('place_id',placeIds);
+    if(ratingError){console.warn('Place rating summary unavailable:',ratingError.message);}
+    else placeRatings=ratingData||[];
+  }
+  const ratingSummaryMap={};
+  placeRatings.forEach(r=>{
+    const id=r.place_id;
+    if(!ratingSummaryMap[id]) ratingSummaryMap[id]={sum:0,count:0};
+    ratingSummaryMap[id].sum+=Number(r.rating)||0;
+    ratingSummaryMap[id].count+=1;
+  });
+
   places=placeData.map(p=>({
 
     id:p.id,
@@ -5399,6 +5594,9 @@ async function loadPlacesForCurrentSpace(){
     }[p.category]||'📍',
 
     visits:visitCountMap[p.id]||0,
+
+    ratingAvg:ratingSummaryMap[p.id]?.count ? ratingSummaryMap[p.id].sum/ratingSummaryMap[p.id].count : 0,
+    ratingCount:ratingSummaryMap[p.id]?.count||0,
 
     note:p.memo||'',
 
@@ -5852,6 +6050,24 @@ updateCategoryChipIcons();
     <div class="edit-actions"><button onclick="closeEditPlace()">취소</button><button class="primary" onclick="saveEditedPlace()">저장</button></div>
   </div>
 </div>
+<!-- v2.3 장소 평가 모달 -->
+<div class="overlay" id="ratingModal">
+  <div class="modal">
+    <h2>장소 평가</h2>
+    <div class="rating-modal-place" id="ratingModalPlace"></div>
+    <div class="field">
+      <label>내 평가</label>
+      <div class="rating-picker" id="ratingPicker"></div>
+      <div class="rating-help">별 하나당 1점이며, 반 별도 선택할 수 있어요. 최대 3점입니다.</div>
+      <button type="button" class="rating-delete-btn" onclick="deletePlaceRating()">내 평가 삭제</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="cancel" onclick="closeRatingModal()">취소</button>
+      <button type="button" class="save" onclick="savePlaceRating()">저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- 방문 기록 추가 모달 -->
 <div class="overlay" id="visitModal">
   <div class="modal">
@@ -5877,6 +6093,12 @@ updateCategoryChipIcons();
         id="visitReviewInput"
         placeholder="방문했을 때의 느낌이나 기억을 남겨보세요."
       ></textarea>
+    </div>
+
+    <div class="field" id="visitRatingField">
+      <label>장소 평가 <span style="font-weight:500;color:#98a0ad">(선택)</span></label>
+      <div class="rating-picker" id="visitRatingPicker"></div>
+      <div class="rating-help">방문 기록을 저장하면서 장소 평가도 함께 남길 수 있어요.</div>
     </div>
 
     <div class="actions">
