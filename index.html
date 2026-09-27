@@ -5558,29 +5558,60 @@ async function loadNotifications(){
     return;
   }
   host.innerHTML='<div class="c-notification-loading">알림을 불러오는 중...</div>';
+
+  // 알림 기간은 "장소 등록일"이 아니라 "활동 발생일" 기준입니다.
+  // 따라서 오래전에 등록된 장소에서도 최근 7일의 방문/댓글이 알림에 표시됩니다.
   const since=new Date(Date.now()-7*24*60*60*1000).toISOString();
+
   try{
-    const {data:placeData,error:placeError}=await supabaseClient.from('places').select('id,name,created_by,created_at').eq('space_id',window.currentSpaceId).gte('created_at',since).order('created_at',{ascending:false});
+    // 현재 Space의 모든 장소를 먼저 가져옵니다.
+    const {data:allPlaceData,error:placeError}=await supabaseClient
+      .from('places')
+      .select('id,name,created_by,created_at')
+      .eq('space_id',window.currentSpaceId)
+      .order('created_at',{ascending:false});
     if(placeError) throw placeError;
-    const placeIds=(placeData||[]).map(p=>p.id);
+
+    const allPlaces=allPlaceData||[];
+    const placeIds=allPlaces.map(p=>p.id);
+
+    // 장소 등록 알림은 기존처럼 최근 7일만 표시합니다.
+    const placeData=allPlaces.filter(p=>new Date(p.created_at).getTime()>=new Date(since).getTime());
+
+    // 방문 이벤트는 오래된 장소/오래된 방문 기록도 연결할 수 있도록
+    // 해당 Space의 장소에 대한 전체 이벤트를 조회합니다.
     let eventData=[];
     if(placeIds.length){
-      const {data,error}=await supabaseClient.from('visit_events').select('id,place_id,visit_date,created_by,created_at').in('place_id',placeIds).gte('created_at',since).order('created_at',{ascending:false});
+      const {data,error}=await supabaseClient
+        .from('visit_events')
+        .select('id,place_id,visit_date,created_by,created_at')
+        .in('place_id',placeIds)
+        .order('created_at',{ascending:false});
       if(error) throw error;
       eventData=data||[];
     }
+
+    // 방문 댓글은 "댓글 작성일"이 최근 7일인 것만 알림으로 사용합니다.
     let commentData=[];
-    const eventIds=(eventData||[]).map(v=>v.id);
+    const eventIds=eventData.map(v=>v.id);
     if(eventIds.length){
-      const {data,error}=await supabaseClient.from('visit_comments').select('id,visit_event_id,created_by,created_at').in('visit_event_id',eventIds).gte('created_at',since).order('created_at',{ascending:false});
+      const {data,error}=await supabaseClient
+        .from('visit_comments')
+        .select('id,visit_event_id,created_by,created_at')
+        .in('visit_event_id',eventIds)
+        .gte('created_at',since)
+        .order('created_at',{ascending:false});
       if(error) throw error;
+
       /*
          v2.3: 방문 기록을 새로 만들면서 자동으로 작성되는 첫 댓글은
-         방문 기록 알림과 중복되므로 댓글 알림에서 제외한다.
-         같은 방문에 나중에 추가된 댓글은 정상적으로 알림에 표시한다.
+         방문 기록 알림과 중복되므로 댓글 알림에서 제외합니다.
+         같은 방문에 나중에 추가된 댓글은 정상적으로 알림에 표시합니다.
       */
       const eventCreatorMap={};
-      (eventData||[]).forEach(v=>{eventCreatorMap[v.id]=v.created_by;});
+      eventData.forEach(v=>{eventCreatorMap[v.id]=v.created_by;});
+
+      // 각 방문 이벤트의 최초 댓글을 찾습니다.
       const firstCommentByEvent={};
       (data||[]).forEach(c=>{
         const prev=firstCommentByEvent[c.visit_event_id];
@@ -5588,43 +5619,88 @@ async function loadNotifications(){
           firstCommentByEvent[c.visit_event_id]=c;
         }
       });
+
       commentData=(data||[]).filter(c=>{
         const first=firstCommentByEvent[c.visit_event_id];
-        const isInitialVisitComment=first && first.id===c.id && c.created_by===eventCreatorMap[c.visit_event_id];
+        const isInitialVisitComment=
+          first &&
+          first.id===c.id &&
+          c.created_by===eventCreatorMap[c.visit_event_id];
         return !isInitialVisitComment;
       });
     }
-    const creatorIds=[...new Set([...(placeData||[]).map(p=>p.created_by),...(eventData||[]).map(v=>v.created_by),...(commentData||[]).map(c=>c.created_by)].filter(Boolean))];
+
+    const recentEventData=eventData.filter(v=>new Date(v.created_at).getTime()>=new Date(since).getTime());
+
+    const creatorIds=[...new Set([
+      ...placeData.map(p=>p.created_by),
+      ...recentEventData.map(v=>v.created_by),
+      ...commentData.map(c=>c.created_by)
+    ].filter(Boolean))];
+
     if(creatorIds.length){
-      const {data:users,error:userError}=await supabaseClient.from('users').select('id,name').in('id',creatorIds);
-      if(!userError)(users||[]).forEach(u=>{userNameMap[u.id]=u.name||'이름 미지정';});
+      const {data:users,error:userError}=await supabaseClient
+        .from('users')
+        .select('id,name')
+        .in('id',creatorIds);
+      if(!userError)(users||[]).forEach(u=>{
+        userNameMap[u.id]=u.name||'이름 미지정';
+      });
     }
-    const placeMap={};(placeData||[]).forEach(p=>{placeMap[p.id]=p;});
-    const eventMap={};(eventData||[]).forEach(v=>{eventMap[v.id]=v;});
+
+    const placeMap={};
+    allPlaces.forEach(p=>{placeMap[p.id]=p;});
+
+    const eventMap={};
+    eventData.forEach(v=>{eventMap[v.id]=v;});
+
     const notifications=[
-      ...(placeData||[]).map(p=>({
-        type:'place',id:p.id,title:'새로운 장소 · '+(p.name||'이름 없는 장소'),
+      // 장소 자체의 등록 알림은 최근 7일만
+      ...placeData.map(p=>({
+        type:'place',
+        id:p.id,
+        title:'새로운 장소 · '+(p.name||'이름 없는 장소'),
         meta:(userNameMap[p.created_by]||'이름 미지정')+'님이 장소를 등록했습니다 · '+formatNotificationTime(p.created_at),
-        createdAt:p.created_at,placeId:p.id
+        createdAt:p.created_at,
+        placeId:p.id
       })),
-      ...(eventData||[]).map(v=>({
-        type:'visit',id:v.id,title:'새로운 방문 기록 · '+(placeMap[v.place_id]?.name||'장소'),
+
+      // 방문 기록은 장소가 언제 등록됐는지와 관계없이 최근 7일 발생분만
+      ...recentEventData.map(v=>({
+        type:'visit',
+        id:v.id,
+        title:'새로운 방문 기록 · '+(placeMap[v.place_id]?.name||'장소'),
         meta:(userNameMap[v.created_by]||'이름 미지정')+'님이 방문 기록을 남겼습니다 · '+formatNotificationTime(v.created_at),
-        createdAt:v.created_at,placeId:v.place_id
+        createdAt:v.created_at,
+        placeId:v.place_id
       })),
-      ...(commentData||[]).map(c=>({
-        type:'comment',id:c.id,title:'새로운 방문 댓글 · '+(placeMap[eventMap[c.visit_event_id]?.place_id]?.name||'장소'),
+
+      // 댓글은 장소/방문 기록이 오래되었더라도 최근 7일 작성분이면 표시
+      ...commentData.map(c=>({
+        type:'comment',
+        id:c.id,
+        title:'새로운 방문 댓글 · '+(placeMap[eventMap[c.visit_event_id]?.place_id]?.name||'장소'),
         meta:(userNameMap[c.created_by]||'이름 미지정')+'님이 방문 기록에 댓글을 남겼습니다 · '+formatNotificationTime(c.created_at),
-        createdAt:c.created_at,placeId:eventMap[c.visit_event_id]?.place_id||null
+        createdAt:c.created_at,
+        placeId:eventMap[c.visit_event_id]?.place_id||null
       }))
-    ].filter(n=>n.placeId).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+    ].filter(n=>n.placeId)
+     .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+
     if(!notifications.length){
       host.innerHTML='<div class="c-notification-empty">최근 7일 동안 새로운 알림이 없습니다.</div>';
       return;
     }
-    host.innerHTML='<div class="c-notification-list">'+notifications.map(n=>`<button type="button" class="c-notification-item" data-place-id="${escapeHtml(n.placeId)}"><strong>${escapeHtml(n.title)}</strong><span>${escapeHtml(n.meta)}</span></button>`).join('')+'</div>';
+
+    host.innerHTML='<div class="c-notification-list">'+
+      notifications.map(n=>`<button type="button" class="c-notification-item" data-place-id="${escapeHtml(n.placeId)}"><strong>${escapeHtml(n.title)}</strong><span>${escapeHtml(n.meta)}</span></button>`).join('')+
+      '</div>';
+
     host.querySelectorAll('.c-notification-item').forEach(btn=>{
-      btn.addEventListener('click',()=>{const id=btn.dataset.placeId;if(id)openDetail(id);});
+      btn.addEventListener('click',()=>{
+        const id=btn.dataset.placeId;
+        if(id)openDetail(id);
+      });
     });
   }catch(e){
     console.error('알림 조회 실패:',e);
