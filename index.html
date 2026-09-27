@@ -652,6 +652,131 @@ select{padding:12px 14px;border:1px solid #ddd;border-radius:11px;background:#ff
   stroke:#16A34A !important;
 }
 
+
+/* v2.3 모바일 UI 보정 */
+@media (max-width: 700px){
+  .current-space-btn{
+    max-width: 118px !important;
+    width: 118px !important;
+    min-width: 118px !important;
+    padding: 4px 7px !important;
+    line-height: 1.15 !important;
+  }
+  .current-space-btn .space-name,
+  .current-space-btn .current-space-name,
+  .current-space-btn span{
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .mobile-add-place-btn,
+  #mobileAddPlaceBtn{
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+  }
+}
+
+
+/* v2.3 멤버별 평가 표시 간격 보정 */
+.rating-member-row{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:8px !important;
+}
+.rating-member-name{
+  flex:0 0 auto !important;
+  margin-right:0 !important;
+}
+.rating-member-stars{
+  margin-left:0 !important;
+}
+
+
+/* v2.3 모바일 최종 UI 보정 */
+@media (max-width:760px){
+  /* 현재 Space: 폭을 조금 줄이고 2줄 유지 */
+  header .space-current{
+    width:105px !important;
+    min-width:105px !important;
+    max-width:105px !important;
+    height:48px !important;
+    box-sizing:border-box !important;
+    padding:4px 8px !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    justify-content:center !important;
+    text-align:left !important;
+    overflow:hidden !important;
+    white-space:normal !important;
+  }
+
+  /* Space 이름이 길면 이름 부분만 ... 처리 */
+  header .space-current .current-space-label{
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    white-space:nowrap !important;
+  }
+
+  header .space-current .current-space-name{
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    white-space:nowrap !important;
+  }
+
+  /* 모바일 장소 추가: 다른 상단 버튼과 비슷한 크기의 정사각형 */
+  header .add{
+    width:40px !important;
+    min-width:40px !important;
+    max-width:40px !important;
+    height:40px !important;
+    padding:0 !important;
+    box-sizing:border-box !important;
+    border-radius:12px !important;
+    font-size:0 !important;
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+  }
+
+  header .add::before{
+    content:'+' !important;
+    font-size:24px !important;
+    line-height:1 !important;
+    font-weight:500 !important;
+  }
+}
+
+/* v2.3 멤버별 평가: 평균 별표 라인과 자연스럽게 맞춤 */
+.rating-member-row{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:14px !important;
+}
+
+.rating-member-name{
+  flex:0 0 auto !important;
+  margin:0 !important;
+  min-width:42px !important;
+}
+
+.rating-member-row .rating-stars{
+  flex:0 0 auto !important;
+  margin:0 !important;
+}
+
 </style>
 <script>
 const SUPABASE_URL = 'https://lzzrnykqbadyozuipntp.supabase.co';
