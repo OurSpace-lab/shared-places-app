@@ -3900,29 +3900,53 @@ header .space-current{
   letter-spacing:-.1px;
 }
 
-/* 모바일 키보드가 열릴 때 실제 보이는 화면 높이에 맞춰 입력 모달 조정 */
+/* 모바일 키보드 대응: VisualViewport의 실제 표시 영역에 모달을 고정 */
 @media(max-width:760px){
   .overlay{
+    position:fixed !important;
+    top:var(--our-space-visual-top, 0px) !important;
+    left:0 !important;
+    right:0 !important;
+    height:var(--our-space-visual-height, 100dvh) !important;
+    max-height:var(--our-space-visual-height, 100dvh) !important;
+    box-sizing:border-box !important;
     align-items:flex-start !important;
-    padding:12px 10px max(12px, env(safe-area-inset-bottom)) !important;
+    justify-content:center !important;
+    padding:10px 10px max(10px, env(safe-area-inset-bottom)) !important;
+    overflow-x:hidden !important;
     overflow-y:auto !important;
-  }
-  .overlay .modal{
-    max-height:calc(var(--our-space-visual-height, 100dvh) - 24px) !important;
-    margin-top:0;
-    margin-bottom:0;
     overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch;
   }
+  .overlay .modal{
+    width:100% !important;
+    max-width:560px;
+    max-height:calc(var(--our-space-visual-height, 100dvh) - 20px) !important;
+    margin:0 auto !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    flex:0 0 auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scroll-padding-top:16px;
+    scroll-padding-bottom:28px;
+  }
   #editModal{
+    position:fixed !important;
+    top:var(--our-space-visual-top, 0px) !important;
+    left:0 !important;
+    right:0 !important;
+    height:var(--our-space-visual-height, 100dvh) !important;
+    max-height:var(--our-space-visual-height, 100dvh) !important;
+    box-sizing:border-box !important;
     align-items:flex-start !important;
     overflow-y:auto !important;
-    padding:12px 10px max(12px, env(safe-area-inset-bottom)) !important;
+    padding:10px 10px max(10px, env(safe-area-inset-bottom)) !important;
   }
   #editModal .edit-card{
-    max-height:calc(var(--our-space-visual-height, 100dvh) - 24px) !important;
-    margin-top:0;
-    margin-bottom:0;
+    max-height:calc(var(--our-space-visual-height, 100dvh) - 20px) !important;
+    margin:0 auto !important;
+    overflow-y:auto !important;
     -webkit-overflow-scrolling:touch;
   }
   .c-panel{
@@ -3930,10 +3954,12 @@ header .space-current{
     max-height:var(--our-space-visual-height, 100dvh) !important;
   }
   .overlay textarea,
+  .overlay input,
   .edit-card textarea,
+  .edit-card input,
   .c-shared-memo-input{
-    scroll-margin-top:18px;
-    scroll-margin-bottom:24px;
+    scroll-margin-top:16px;
+    scroll-margin-bottom:32px;
   }
 }
 </style>
@@ -3942,7 +3968,7 @@ header .space-current{
 <body class='auth-locked'>
 <div class="auth-screen" id="authScreen">
   <div class="auth-card">
-    <div class="auth-logo">Our Place <span class="app-version">v2.3</span></div>
+    <div class="auth-logo">Our Place <span class="app-version">v2.4</span></div>
     <div class="auth-sub">함께 발견하고, 함께 경험한 장소를 기록해요.</div>
     <div id="supabaseStatus" style="font-size:12px;color:#777;margin-bottom:14px">Supabase 연결 중...</div>
     <label for="authEmail">이메일</label>
@@ -7082,48 +7108,77 @@ updateCategoryChipIcons();
 
 <script id="our-space-mobile-viewport-fix">
 (function(){
-  function isTextEntry(element){
-    if(!element || !element.matches) return false;
-    if(element.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="password"]')) return true;
-    return false;
+  const root=document.documentElement;
+  const mobileQuery=window.matchMedia('(max-width: 760px)');
+  let adjustTimer=null;
+
+  function isTextEntry(el){
+    if(!el || !el.matches) return false;
+    return el.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="password"], input[type="number"]');
   }
 
   function updateVisibleViewport(){
-    const viewport=window.visualViewport;
-    const height=viewport && Number.isFinite(viewport.height) ? viewport.height : window.innerHeight;
-    if(height>0) document.documentElement.style.setProperty('--our-space-visual-height',height+'px');
+    const vv=window.visualViewport;
+    const height=vv && Number.isFinite(vv.height) ? vv.height : window.innerHeight;
+    const top=vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+    if(height>0) root.style.setProperty('--our-space-visual-height',height+'px');
+    root.style.setProperty('--our-space-visual-top',top+'px');
   }
 
-  let scrollTimer=null;
+  function getScrollableParent(el){
+    let node=el && el.parentElement;
+    while(node && node!==document.body){
+      const style=getComputedStyle(node);
+      if(/auto|scroll/.test(style.overflowY) && node.scrollHeight>node.clientHeight+2) return node;
+      node=node.parentElement;
+    }
+    return null;
+  }
+
   function keepFocusedInputVisible(){
     updateVisibleViewport();
+    if(!mobileQuery.matches) return;
     const active=document.activeElement;
     if(!isTextEntry(active)) return;
-    clearTimeout(scrollTimer);
-    scrollTimer=setTimeout(()=>{
-      try{ active.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }catch(e){
-        try{ active.scrollIntoView(false); }catch(_){}
+    clearTimeout(adjustTimer);
+    adjustTimer=setTimeout(()=>{
+      const vv=window.visualViewport;
+      const visibleTop=vv ? vv.offsetTop : 0;
+      const visibleBottom=visibleTop+(vv ? vv.height : window.innerHeight);
+      const rect=active.getBoundingClientRect();
+      const margin=24;
+      const scroller=getScrollableParent(active);
+      if(rect.bottom>visibleBottom-margin){
+        const amount=rect.bottom-(visibleBottom-margin);
+        if(scroller) scroller.scrollTop+=amount;
+        else window.scrollBy({top:amount,behavior:'smooth'});
+      }else if(rect.top<visibleTop+margin){
+        const amount=(visibleTop+margin)-rect.top;
+        if(scroller) scroller.scrollTop-=amount;
+        else window.scrollBy({top:-amount,behavior:'smooth'});
       }
-    },120);
+      // 모달 자체가 표시 영역보다 높으면 현재 입력창이 모달 내부에서 보이도록 보정
+      const modal=active.closest('.overlay .modal, #editModal .edit-card');
+      if(modal){
+        const mr=modal.getBoundingClientRect();
+        if(rect.bottom>mr.bottom-16) modal.scrollTop+=rect.bottom-(mr.bottom-16);
+        else if(rect.top<mr.top+16) modal.scrollTop-=mr.top+16-rect.top;
+      }
+    },180);
   }
 
   function init(){
     updateVisibleViewport();
-    document.addEventListener('focusin',event=>{
-      if(isTextEntry(event.target)) keepFocusedInputVisible();
-    },true);
-    document.addEventListener('focusout',()=>{
-      setTimeout(updateVisibleViewport,80);
-    },true);
-
+    document.addEventListener('focusin',e=>{if(isTextEntry(e.target)) keepFocusedInputVisible();},true);
+    document.addEventListener('input',e=>{if(isTextEntry(e.target)) keepFocusedInputVisible();},true);
+    document.addEventListener('focusout',()=>setTimeout(updateVisibleViewport,180),true);
     if(window.visualViewport){
-      window.visualViewport.addEventListener('resize',keepFocusedInputVisible);
-      window.visualViewport.addEventListener('scroll',updateVisibleViewport);
+      window.visualViewport.addEventListener('resize',keepFocusedInputVisible,{passive:true});
+      window.visualViewport.addEventListener('scroll',keepFocusedInputVisible,{passive:true});
     }
-    window.addEventListener('resize',updateVisibleViewport);
-    window.addEventListener('orientationchange',()=>setTimeout(updateVisibleViewport,250));
+    window.addEventListener('resize',updateVisibleViewport,{passive:true});
+    window.addEventListener('orientationchange',()=>setTimeout(keepFocusedInputVisible,300));
   }
-
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
 })();
